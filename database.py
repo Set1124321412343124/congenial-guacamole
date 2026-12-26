@@ -1,135 +1,121 @@
-
 import os
 import json
-import psycopg2
-from psycopg2.extras import RealDictCursor
+import threading
 
-DATABASE_URL = os.environ.get('DATABASE_URL')
+# Хранилище на JSON-файлах (работает без внешней базы данных).
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get('DATA_DIR') or BASE_DIR
 
-def get_conn():
-    conn = psycopg2.connect(DATABASE_URL, sslmode='require')
-    conn.autocommit = True
-    return conn
+USERS_FILE = 'user_data.json'
+CLANS_FILE = 'clans_data.json'
+PROMOS_FILE = 'promo_data.json'
+NFTS_FILE = 'nft_data.json'
+MARKET_FILE = 'market_data.json'
+
+_lock = threading.RLock()
+
+
+def _file_path(filename):
+    return os.path.join(DATA_DIR, filename)
+
+
+def _read_json(filename):
+    path = _file_path(filename)
+    with _lock:
+        if not os.path.exists(path):
+            return {}
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"[DB] Ошибка чтения {filename}: {e}")
+            return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _serialize(data):
+    # Данные могут меняться из другого потока прямо во время сериализации —
+    # в этом случае просто пробуем ещё раз.
+    for attempt in range(3):
+        try:
+            return json.dumps(data, ensure_ascii=False, indent=2)
+        except RuntimeError:
+            if attempt == 2:
+                raise
+
+
+def _write_json(filename, data):
+    path = _file_path(filename)
+    tmp_path = path + '.tmp'
+    payload = _serialize(data)
+    with _lock:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(tmp_path, 'w', encoding='utf-8') as f:
+            f.write(payload)
+        os.replace(tmp_path, path)
+
 
 def init_db():
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute('''CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, data JSONB NOT NULL DEFAULT '{}')''')
-    cur.execute('''CREATE TABLE IF NOT EXISTS clans (clan_name TEXT PRIMARY KEY, data JSONB NOT NULL DEFAULT '{}')''')
-    cur.execute('''CREATE TABLE IF NOT EXISTS promos (promo_name TEXT PRIMARY KEY, data JSONB NOT NULL DEFAULT '{}')''')
-    cur.execute('''CREATE TABLE IF NOT EXISTS nfts (nft_id INTEGER PRIMARY KEY, data JSONB NOT NULL DEFAULT '{}')''')
-    cur.execute('''CREATE TABLE IF NOT EXISTS market (listing_id INTEGER PRIMARY KEY, data JSONB NOT NULL DEFAULT '{}')''')
-    cur.close()
-    conn.close()
+    os.makedirs(DATA_DIR, exist_ok=True)
+    for filename in (USERS_FILE, CLANS_FILE, PROMOS_FILE, NFTS_FILE, MARKET_FILE):
+        if not os.path.exists(_file_path(filename)):
+            _write_json(filename, {})
+
 
 init_db()
 
+
+def _load_dict(filename, key_type=str):
+    result = {}
+    for key, value in _read_json(filename).items():
+        try:
+            result[key_type(key)] = value
+        except (TypeError, ValueError):
+            print(f"[DB] Пропущен некорректный ключ {key!r} в {filename}")
+    return result
+
+
 def load_all_users():
-    conn = get_conn()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute('SELECT user_id, data FROM users')
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
-    return {row['user_id']: row['data'] for row in rows}
+    return _load_dict(USERS_FILE, int)
+
 
 def save_user(user_id, data):
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute(
-        'INSERT INTO users (user_id, data) VALUES (%s, %s) ON CONFLICT (user_id) DO UPDATE SET data = %s',
-        (user_id, json.dumps(data, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
-    )
-    cur.close()
-    conn.close()
+    users = _read_json(USERS_FILE)
+    users[str(int(user_id))] = data
+    _write_json(USERS_FILE, users)
+
 
 def save_all_users(user_balances):
-    conn = get_conn()
-    cur = conn.cursor()
-    for user_id, data in user_balances.items():
-        cur.execute(
-            'INSERT INTO users (user_id, data) VALUES (%s, %s) ON CONFLICT (user_id) DO UPDATE SET data = %s',
-            (int(user_id), json.dumps(data, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
-        )
-    cur.close()
-    conn.close()
+    _write_json(USERS_FILE, user_balances)
+
 
 def load_all_clans():
-    conn = get_conn()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute('SELECT clan_name, data FROM clans')
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
-    return {row['clan_name']: row['data'] for row in rows}
+    return _load_dict(CLANS_FILE, str)
+
 
 def save_all_clans(clans):
-    conn = get_conn()
-    cur = conn.cursor()
-    for clan_name, data in clans.items():
-        cur.execute(
-            'INSERT INTO clans (clan_name, data) VALUES (%s, %s) ON CONFLICT (clan_name) DO UPDATE SET data = %s',
-            (clan_name, json.dumps(data, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
-        )
-    cur.close()
-    conn.close()
+    _write_json(CLANS_FILE, clans)
+
 
 def load_all_promos():
-    conn = get_conn()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute('SELECT promo_name, data FROM promos')
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
-    return {row['promo_name']: row['data'] for row in rows}
+    return _load_dict(PROMOS_FILE, str)
+
 
 def save_all_promos(promos):
-    conn = get_conn()
-    cur = conn.cursor()
-    for promo_name, data in promos.items():
-        cur.execute(
-            'INSERT INTO promos (promo_name, data) VALUES (%s, %s) ON CONFLICT (promo_name) DO UPDATE SET data = %s',
-            (promo_name, json.dumps(data, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
-        )
-    cur.close()
-    conn.close()
+    _write_json(PROMOS_FILE, promos)
+
 
 def load_all_nfts():
-    conn = get_conn()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute('SELECT nft_id, data FROM nfts')
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
-    return {row['nft_id']: row['data'] for row in rows}
+    return _load_dict(NFTS_FILE, int)
+
 
 def save_all_nfts(nfts):
-    conn = get_conn()
-    cur = conn.cursor()
-    for nft_id, data in nfts.items():
-        cur.execute(
-            'INSERT INTO nfts (nft_id, data) VALUES (%s, %s) ON CONFLICT (nft_id) DO UPDATE SET data = %s',
-            (int(nft_id), json.dumps(data, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
-        )
-    cur.close()
-    conn.close()
+    _write_json(NFTS_FILE, nfts)
+
 
 def load_all_market():
-    conn = get_conn()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    cur.execute('SELECT listing_id, data FROM market')
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
-    return {row['listing_id']: row['data'] for row in rows}
+    return _load_dict(MARKET_FILE, int)
+
 
 def save_all_market(market):
-    conn = get_conn()
-    cur = conn.cursor()
-    for listing_id, data in market.items():
-        cur.execute(
-            'INSERT INTO market (listing_id, data) VALUES (%s, %s) ON CONFLICT (listing_id) DO UPDATE SET data = %s',
-            (int(listing_id), json.dumps(data, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
-        )
-    cur.close()
-    conn.close()
+    _write_json(MARKET_FILE, market)
