@@ -472,13 +472,13 @@ def group_only(func):
             bot.reply_to(message,
                 "\U0001f4e3 \u0411\u043e\u0442 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0432 \u0433\u0440\u0443\u043f\u043f\u0430\u0445!\n\n"
                 "\U0001f517 \u0414\u043b\u044f \u043d\u0430\u0447\u0430\u043b\u0430 \u043f\u043e\u0434\u043f\u0438\u0441\u044b\u0442\u0435\u0441\u044c \u043d\u0430 \u043d\u0430\u0448 \u043a\u0430\u043d\u0430\u043b:\n"
-                "https://t.me/chat_DUROV_Official\n\n"
+                "https://t.me/putin_kamedi\n\n"
                 "\u041f\u043e\u0441\u043b\u0435 \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438 \u0434\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u0431\u043e\u0442\u0430 \u0432 \u043b\u044e\u0431\u0443\u044e \u0433\u0440\u0443\u043f\u043f\u0443 \u0438 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043a\u043e\u043c\u0430\u043d\u0434\u044b \u0442\u0430\u043c.")
             return
         if not is_subscribed(message.from_user.id):
             bot.reply_to(message,
                 "\u26a0\ufe0f \u0414\u043b\u044f \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u044f \u0431\u043e\u0442\u0430 \u043f\u043e\u0434\u043f\u0438\u0448\u0438\u0442\u0435\u0441\u044c \u043d\u0430 \u043d\u0430\u0448 \u043a\u0430\u043d\u0430\u043b!\n\n"
-                "\U0001f517 https://t.me/chat_DUROV_Official\n\n"
+                "\U0001f517 https://t.me/putin_kamedi\n\n"
                 "\u041f\u043e\u0441\u043b\u0435 \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0438 \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0441\u043d\u043e\u0432\u0430.")
             return
         return func(message)
@@ -3453,7 +3453,7 @@ footer{text-align:center;padding:40px;color:#666;font-size:0.9em}
 <section>
 <h2>&#128240; Наш канал</h2>
 <p style="color:#ccc;margin-bottom:15px">Присоединяйся к нашему сообществу. Там новости, ивенты и обсуждение.</p>
-<a href="https://t.me/Potuzhiya" class="btn">&#128240; Перейти в канал</a>
+<a href="https://t.me/putin_kamedi" class="btn">&#128240; Перейти в канал</a>
 </div>
 <footer>&#128296; ПОТУЖИЯ БОТ &copy; 2025</footer>
 </body>
