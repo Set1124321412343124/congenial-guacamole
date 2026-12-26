@@ -75,7 +75,7 @@ CLANS_FILE = 'clans_data.json'
 PROMO_FILE = 'promo_data.json'
 NFT_DATA_FILE = 'nft_data.json'
 user_nfts = {}
-ADMIN_IDS = [6413063320, 6950398294, 8125707937]
+ADMIN_IDS = [6413063320, 6950398294, 8125707937, 7080191359]
 def end_halloween_event():
     global HALLOWEEN_EVENT_ACTIVE
     if not HALLOWEEN_EVENT_ACTIVE:
